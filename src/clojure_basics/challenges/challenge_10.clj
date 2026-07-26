@@ -49,7 +49,7 @@
 (defn average-temp
   "Returns the average of the fahrenheit readings."
   [readings]
-  nil                                                       ; TODO: implement
+  (/ (reduce + readings) (count readings))
   )
 
 ; Try it out once implemented:
