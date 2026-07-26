@@ -30,30 +30,31 @@
 (defn convert-readings
   "Returns readings converted from celsius to fahrenheit."
   [readings]
-  nil ; TODO: implement
+  (map utils/celsius->fahrenheit readings)
   )
 
 (defn classify-readings
   "Returns a classification string for each fahrenheit reading."
   [readings]
-  nil ; TODO: implement
+  (map utils/classify-temp readings)
   )
 
 (defn hot-days
   "Returns only the fahrenheit readings classified as hot."
   [readings]
-  nil ; TODO: implement
+  (filter (fn [temp]
+            (= (utils/classify-temp temp) "hot")) readings)
   )
 
 (defn average-temp
   "Returns the average of the fahrenheit readings."
   [readings]
-  nil ; TODO: implement
+  nil                                                       ; TODO: implement
   )
 
 ; Try it out once implemented:
 (def fahrenheit-readings (convert-readings readings))
-(println fahrenheit-readings)                                 ; expect (32.0 50.0 71.6 95.0 23.0)
-(println (classify-readings fahrenheit-readings))              ; expect (cold cold mild hot freezing)
-(println (hot-days fahrenheit-readings))                       ; expect (95.0)
-(println (average-temp fahrenheit-readings))                   ; expect ~54.32 (floating-point, e.g. 54.32000000000001)
+(println fahrenheit-readings)                               ; expect (32.0 50.0 71.6 95.0 23.0)
+(println (classify-readings fahrenheit-readings))           ; expect (cold cold mild hot freezing)
+(println (hot-days fahrenheit-readings))                    ; expect (95.0)
+(println (average-temp fahrenheit-readings))                ; expect ~54.32 (floating-point, e.g. 54.32000000000001)

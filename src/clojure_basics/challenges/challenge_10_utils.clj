@@ -23,5 +23,9 @@
 
 (defn classify-temp
   [f]
-
+  (cond
+    (< f 32) "freezing"
+    (< f 60) "cold"
+    (< f 80) "mild"
+    :else "hot")
   )
