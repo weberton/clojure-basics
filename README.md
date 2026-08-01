@@ -18,6 +18,10 @@ Personal notes and exercises for learning Clojure from scratch. Each file covers
 | 10 | Records | [records.clj](src/clojure_basics/topics/records.clj) |
 | 11 | Map, Filter, Reduce | [map_filter_reduce.clj](src/clojure_basics/topics/map_filter_reduce.clj) |
 | 12 | Namespaces | [namespaces.clj](src/clojure_basics/topics/namespaces.clj) |
+| 13 | Recursion | [recursion.clj](src/clojure_basics/topics/recursion.clj) |
+| 14 | Schema Basics (schema.core) | [schema_basics.clj](src/clojure_basics/topics/schema_basics.clj) |
+| 15 | Schema Composite (schema.core) | [schema_composite.clj](src/clojure_basics/topics/schema_composite.clj) |
+| 16 | Schema Coercion (schema.coerce) | [schema_coercion.clj](src/clojure_basics/topics/schema_coercion.clj) |
 
 ## Challenges
 
@@ -33,6 +37,7 @@ Personal notes and exercises for learning Clojure from scratch. Each file covers
 | 8 | Employee bonus calculator | [challenge_8.clj](src/clojure_basics/challenges/challenge_8.clj) |
 | 9 | Library book tracker | [challenge_9.clj](src/clojure_basics/challenges/challenge_9.clj) |
 | 10 | Weather station report | [challenge_10.clj](src/clojure_basics/challenges/challenge_10.clj), [challenge_10_utils.clj](src/clojure_basics/challenges/challenge_10_utils.clj) |
+| 11 | Recursive number cruncher | [challenge_11.clj](src/clojure_basics/challenges/challenge_11.clj) |
 
 ## Running
 
