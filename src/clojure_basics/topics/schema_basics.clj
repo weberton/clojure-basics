@@ -50,13 +50,13 @@
 ; mensagens de erro. Isso funciona bem para schemas compostos (maps, records),
 ; mas primitivos como s/Int e s/Num são, por baixo dos panos, classes Java
 ; cruas (s/Int = java.lang.Long, s/Num = java.lang.Number) — e uma classe
-; Java não sabe carregar metadata. Tentar (s/defschema Age s/Int) lança:
+; Java não sabe carregar metadata. Tentar (s/defschema CreditLimit s/Int) lança:
 ; "Named schema ... must support metadata: class java.lang.Class"
 ;
 ; Para apelidar um primitivo, use def normal em vez de s/defschema:
-(def Age s/Int)
+(def CreditLimit s/Int)
 
-(println (s/validate Age 30))                                  ; prints 30
+(println (s/validate CreditLimit 2000))                        ; prints 2000
 
 ; s/defschema volta a funcionar normalmente a partir da Lição 2, quando
 ; nomeamos schemas compostos (maps) — esses sim suportam metadata.
@@ -72,44 +72,47 @@
   [a :- s/Int b :- s/Int]
   (+ a b))
 
-(s/defn double-it :- s/Int
-  [x :- s/Int]
-  (* x 2))
+; "Dia de pontos em dobro" — uma promoção simples: dobra os pontos de
+; recompensa do cliente.
+(s/defn double-reward-points :- s/Int
+  [points :- s/Int]
+  (* points 2))
 
-(println (double-it 21))                                       ; prints 42
+(println (double-reward-points 21))                            ; prints 42
 
-; Se você chamar (double-it "21"), schema.core NÃO valida automaticamente em
-; produção por padrão — a validação de s/defn só roda quando está "ligada"
-; (veja s/set-fn-validation! ou s/with-fn-validation). Isso é proposital:
-; em produção você não quer o custo de validar toda chamada de função; em
-; desenvolvimento/teste, você liga a validação pra pegar bugs cedo.
+; Se você chamar (double-reward-points "21"), schema.core NÃO valida
+; automaticamente em produção por padrão — a validação de s/defn só roda
+; quando está "ligada" (veja s/set-fn-validation! ou s/with-fn-validation).
+; Isso é proposital: em produção você não quer o custo de validar toda
+; chamada de função; em desenvolvimento/teste, você liga a validação pra
+; pegar bugs cedo.
 
 (s/with-fn-validation
-  (println (double-it 21)))                                    ; prints 42 — ainda passa, é um Int válido
+  (println (double-reward-points 21)))                         ; prints 42 — ainda passa, é um Int válido
 
 ; Descomente para ver a validação de s/defn pegando o erro:
 ; (s/with-fn-validation
-;   (double-it "21"))
+;   (double-reward-points "21"))
 ; -> ExceptionInfo: input schema validation failed
 
 
 ; ---------------------------------------------------------------------------
 ; Exercício rápido — fixar o que acabamos de ver
 ; ---------------------------------------------------------------------------
-; 1. Defina um schema nomeado `Percentage` como um alias para s/Num
-; 2. Escreva uma função `apply-discount` com s/defn:
-;    - recebe um preço (s/Num) e um percentual de desconto (Percentage)
-;    - retorna o preço já com o desconto aplicado (s/Num)
-;    - fórmula: price - (price * discount / 100)
+; 1. Defina um schema nomeado `CashbackPercentage` como um alias para s/Num
+; 2. Escreva uma função `apply-cashback` com s/defn:
+;    - recebe o valor de uma fatura (s/Num) e um percentual de cashback (CashbackPercentage)
+;    - retorna o valor da fatura já com o desconto do cashback aplicado (s/Num)
+;    - fórmula: invoice-amount - (invoice-amount * cashback-percent / 100)
 ; 3. Chame a função dentro de s/with-fn-validation e confira o resultado
 
-(def Percentage s/Num)
+(def CashbackPercentage s/Num)
 
-(s/defn apply-discount :- s/Num
-  [price :- s/Num
-   discount :- Percentage]
-  (- price (* price (/ discount 100.0))))
+(s/defn apply-cashback :- s/Num
+  [invoice-amount :- s/Num
+   cashback-percent :- CashbackPercentage]
+  (- invoice-amount (* invoice-amount (/ cashback-percent 100.0))))
 
 ; Teste depois de implementar:
 (s/with-fn-validation
-  (println (apply-discount 100 10)))                           ; expect 90.0
+  (println (apply-cashback 100 10)))                           ; expect 90.0
