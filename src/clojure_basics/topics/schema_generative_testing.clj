@@ -33,31 +33,46 @@
 
 
 ; ---------------------------------------------------------------------------
-; sg/generator — devolve o gerador "cru" do test.check, pra combinar com as
-; ferramentas de teste baseado em propriedades (property-based testing)
+; s/constrained — a ferramenta certa pra restringir um schema que já existe
 ; ---------------------------------------------------------------------------
+; s/constrained pega um schema-base e adiciona uma condição extra, checada
+; DEPOIS que o schema-base já validou. Diferença pra s/pred (Lição 2): s/pred
+; é um predicado solto, sem nenhum tipo por trás; s/constrained embrulha um
+; schema de verdade (aqui, s/Num e s/Int).
 
-; Reaproveitando a ideia de predicado customizado da Lição 2 (s/pred), pra
-; restringir os valores gerados a algo realista:
 (s/defschema PositiveNum
-  (s/pred pos? 'pos?))
+  (s/constrained s/Num pos? 'pos?))
 
 (s/defschema PositiveInt
-  (s/pred pos-int? 'pos-int?))
-
-; sg/generator NÃO sabe gerar valores para um s/pred sozinho — ele não
-; consegue "adivinhar" quais valores fazem pos? (ou qualquer predicado
-; arbitrário) retornar true. Pra schemas assim, você tem que dizer
-; explicitamente qual gerador do test.check usar, através de um mapa
-; leaf-generators: {schema gerador, ...}. Sem isso, sg/generate/sg/sample/
-; sg/generator lançam "You must provide a leaf generator for ...".
-(def leaf-generators
-  {PositiveInt (gen/fmap inc gen/nat)                       ; gen/nat gera 0,1,2,...; inc garante sempre >= 1
-   PositiveNum (gen/fmap inc gen/nat)})                     ; inteiro positivo também é um Num positivo válido
+  (s/constrained s/Int pos-int? 'pos-int?))
 
 (s/defschema OrderLine
   {:price    PositiveNum
    :quantity PositiveInt})
+
+; Previsão antes de rodar: você acha que (sg/sample 5 OrderLine) vai
+; funcionar direto, ou vai pedir um leaf-generators manual (igual a Lição 2
+; te ensinou a esperar de qualquer schema com predicado)?
+
+(println (sg/sample 5 OrderLine))                           ; confira sua previsão
+
+; Se funcionou sem leaf-generators, é porque s/constrained NÃO cria um
+; "leaf" opaco pro schema-generators. Por baixo dos panos, s/constrained
+; compila pra um VariantSpec (o mesmo tipo de spec que s/conditional usa,
+; se você já viu a Lição 5) com UMA única opção: o schema-base (s/Num ou
+; s/Int, que o schema-generators já sabe gerar sozinho) mais uma checagem
+; extra depois. Ou seja: ele gera um s/Num normal, e filtra com pos? por
+; cima — sem precisar que você ensine "como gerar um s/Num" do zero, porque
+; isso o schema-generators já sabe fazer.
+;
+; Ressalva importante: isso não é mágica. Por baixo, o filtro ainda usa
+; gen/such-that (a mesma técnica de "gera e descarta se não bater"), com um
+; número limitado de tentativas. Se a condição extra for muito restritiva
+; ou "rara" em relação ao schema-base (ex: "só números pares" tem 50% de
+; chance, mas "só números primos" fica bem mais raro conforme o valor
+; cresce), a geração ainda pode falhar por esgotar as tentativas. s/constrained
+; resolve o problema de "não tem gerador nenhum" (o erro que a Lição 2 te
+; ensinou), não o problema de "o filtro é ineficiente".
 
 (s/defn line-total :- s/Num
   [line :- OrderLine]
@@ -65,9 +80,10 @@
 
 ; Uma propriedade: "não importa qual OrderLine válida eu gerar, o total
 ; sempre vai ser positivo" — porque price e quantity são sempre positivos.
-; Repare no terceiro argumento de sg/generator: é o mapa leaf-generators.
+; Repare: sg/generator SEM terceiro argumento nenhum — não precisa de
+; leaf-generators.
 (def line-total-always-positive
-  (prop/for-all [line (sg/generator OrderLine leaf-generators)]
+  (prop/for-all [line (sg/generator OrderLine)]
     (pos? (line-total line))))
 
 (println (tc/quick-check 100 line-total-always-positive))   ; expect um map com :result true — rodou 100 casos gerados, nenhum quebrou a propriedade
@@ -79,36 +95,48 @@
 
 
 ; ---------------------------------------------------------------------------
-; Exercício — testar uma propriedade real com dados gerados
+; E o s/pred da Lição 2? Ainda existe, mas agora é o caso de exceção
 ; ---------------------------------------------------------------------------
-; O schema Discount abaixo já está pronto: um preço original (PositiveNum)
-; e um percentual de desconto que vai de 0 a 100 (usamos s/pred pra isso).
-; Sua tarefa:
-; 1. Escreva final-price:
-;    - recebe um map Discount
-;    - retorna o preço já com o desconto aplicado:
-;      original-price - (original-price * discount-percent / 100)
-; 2. Escreva a propriedade final-price-within-bounds usando prop/for-all:
-;    - gera valores de Discount via sg/generator, passando discount-leaf-generators
-;      como segundo argumento (igual fizemos acima com OrderLine)
-;    - verifica que (final-price discount) está sempre entre 0 e o
-;      original-price (inclusive) — nunca fica negativo, nunca passa do
-;      preço original
-; 3. Rode (tc/quick-check 100 final-price-within-bounds) e confira :result true
+; s/pred continua fazendo sentido quando NÃO existe um schema-base natural
+; pra embrulhar — só uma checagem solta sobre o valor cru. Nesse caso, o
+; schema-generators realmente não tem de onde gerar sozinho, e você precisa
+; de leaf-generators manual (o que a Lição 2 já te ensinou a fazer):
+
+(s/defschema Palindromo
+  (s/pred #(= (seq %) (reverse (seq %))) 'palindromo?))
+
+; Repare: mesmo com leaf-generators, um filtro "gera string aleatória e
+; verifica se é palíndromo" tem chance pertíssimo de zero de acertar — é
+; exatamente a ressalva de eficiência que vimos acima, só que no extremo.
+; Na prática, pra esse tipo de schema você geraria o valor já "de trás pra
+; frente" (um gerador escrito à mão que monta o palíndromo direto), não um
+; filtro por cima de valores aleatórios soltos. Fica só como exemplo de
+; quando s/pred ainda é a ferramenta certa: regra sem nenhum tipo-base óbvio.
+
+
+; ---------------------------------------------------------------------------
+; Exemplo completo — o Discount da versão anterior, agora com s/constrained
+; ---------------------------------------------------------------------------
+; Você já implementou esse exercício uma vez com s/pred (e de novo no
+; challenge_13, no domínio Nubank) — a lógica de final-price e da
+; propriedade não muda. O que muda é só a definição dos schemas abaixo:
+; PositiveNum e Percent0to100 agora vêm de s/constrained, então
+; sg/generator funciona direto, sem o leaf-generators manual que a versão
+; anterior deste arquivo exigia.
 
 (s/defschema Percent0to100
-  (s/pred #(<= 0 % 100) 'percent-0-to-100))
+  (s/constrained s/Int #(<= 0 % 100) 'percent-0-to-100))
+
+; Bônus pra notar: diferente do s/pred original (que não checava tipo
+; nenhum antes de chamar <=), esse Percent0to100 valida s/Int PRIMEIRO. Se
+; alguém passar uma string aqui, o erro vai ser uma mensagem clara de schema
+; ("not an Int"), em vez de uma ClassCastException vinda do <= tentando
+; comparar uma string com número. Isso é a tal "mensagem de erro melhor"
+; que a docstring do constrained promete.
 
 (s/defschema Discount
   {:original-price   PositiveNum
    :discount-percent Percent0to100})
-
-; Discount usa dois schemas baseados em s/pred (PositiveNum e Percent0to100),
-; então precisamos de leaf-generators pros dois. Reaproveitamos o de
-; PositiveNum já definido acima e acrescentamos o de Percent0to100 —
-; gen/choose gera um inteiro dentro de um intervalo fechado [min, max].
-(def discount-leaf-generators
-  (assoc leaf-generators Percent0to100 (gen/choose 0 100)))
 
 (defn final-price
   [discount]
@@ -116,7 +144,7 @@
   )
 
 (def final-price-within-bounds
-  (prop/for-all [discount (sg/generator Discount discount-leaf-generators)]
+  (prop/for-all [discount (sg/generator Discount)]
     (<= 0 (final-price discount) (:original-price discount)))
   )
 

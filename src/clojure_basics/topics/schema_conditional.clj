@@ -133,3 +133,51 @@
 ; ainda é nil — chamar quick-check com nil no lugar da propriedade quebra o
 ; carregamento do arquivo):
  (println (tc/quick-check 100 notification-matches-channel))  ; expect um map com :result true
+
+
+; ---------------------------------------------------------------------------
+; s/constrained num mapa inteiro — outra forma de resolver o mesmo problema
+; ---------------------------------------------------------------------------
+; s/conditional (lá em cima) resolve "campo depende de outro" duplicando a
+; forma do mapa em dois branches inteiros. s/constrained resolve diferente:
+; UM schema só, mais uma função extra checando a relação entre os campos
+; depois que o resto já validou. Vale mais a pena quando os campos
+; compartilhados são muitos — com só 2-3 campos em comum, como aqui, a
+; diferença é pequena; com um mapa de 10 campos, duplicar tudo em
+; s/conditional fica ruim rápido.
+
+; Em vez de escrever a condição como uma lambda crua dentro do
+; s/constrained (que fica ilegível — é fácil cair na mesma armadilha do
+; "não-A-ou-B" que já vimos ser confuso), decompomos numa função nomeada,
+; igual fizemos com sms-notification?/email-notification? no exercício:
+(defn dismiss-label-presente-se-critical?
+  [hero-callout]
+  (if (= (:style hero-callout) :critical)
+    (contains? hero-callout :dismiss-label)
+    true))
+
+(s/defschema HeroCalloutViaConstrained
+  (s/constrained
+    {:description                    s/Str
+     :style                          (s/enum :info :critical)
+     (s/optional-key :dismiss-label) s/Str}
+    dismiss-label-presente-se-critical?
+    'dismiss-label-presente-se-critical?))
+
+; Reparou que :style usa (s/enum :info :critical) aqui, e não s/Keyword
+; solto? Isso não é opcional. Se :style fosse um keyword totalmente livre,
+; o gerador quase NUNCA sortearia exatamente :critical por acaso (chance
+; praticamente zero) — a propriedade abaixo "passaria" sempre, mas sem
+; nunca testar de verdade o caso que importa. Isso é um jeito sutil de um
+; teste de propriedade mentir pra você: parece que está cobrindo o caso
+; :critical, mas na prática nunca gerou um. Restringir :style a um enum
+; pequeno garante que os dois casos apareçam com frequência real nos 100
+; testes do quick-check.
+
+(println (sg/sample 5 HeroCalloutViaConstrained))            ; prints 5 maps — alguns :info, alguns :critical (com :dismiss-label)
+
+(def hero-callout-constrained-always-valid
+  (prop/for-all [hero (sg/generator HeroCalloutViaConstrained)]
+    (dismiss-label-presente-se-critical? hero)))
+
+(println (tc/quick-check 100 hero-callout-constrained-always-valid)) ; expect um map com :result true

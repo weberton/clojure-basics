@@ -24,6 +24,7 @@ Personal notes and exercises for learning Clojure from scratch. Each file covers
 | 16 | Schema Coercion (schema.coerce) | [schema_coercion.clj](src/clojure_basics/topics/schema_coercion.clj) |
 | 17 | Schema Generative Testing (schema-generators) | [schema_generative_testing.clj](src/clojure_basics/topics/schema_generative_testing.clj) |
 | 18 | Schema Conditional (schema.core) | [schema_conditional.clj](src/clojure_basics/topics/schema_conditional.clj) |
+| 19 | Schema gen/let (clojure.test.check.generators) | [schema_gen_let.clj](src/clojure_basics/topics/schema_gen_let.clj) |
 
 ## Challenges
 
