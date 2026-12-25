@@ -11,8 +11,8 @@ A personal Clojure learning workspace (Leiningen project), not an application. T
 ```bash
 lein repl                 # interactive REPL (primary workflow)
 lein run                  # runs clojure-basics.core/-main (just prints Hello, World!)
-lein test                 # runs test/ — only the Leiningen template test, which fails on purpose (= 0 1)
-lein test :only clojure-basics.core-test/a-test   # single test
+lein test                 # runs test/ — currently one test for clojure-basics.core/-main
+lein test :only clojure-basics.core-test/main-prints-greeting   # single test
 ```
 
 Evaluate a single lesson file in the REPL:
